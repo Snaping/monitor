@@ -1,0 +1,17 @@
+{
+  "name": "monitor",
+  "private": true,
+  "workspaces": [
+    "sdk",
+    "server"
+  ],
+  "scripts": {
+    "build": "npm run build --workspace=sdk && npm run build --workspace=server",
+    "build:sdk": "npm run build --workspace=sdk",
+    "build:server": "npm run build --workspace=server",
+    "dev:server": "npm run dev --workspace=server"
+  },
+  "devDependencies": {
+    "typescript": "^5.4.0"
+  }
+}

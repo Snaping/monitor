@@ -1,0 +1,10 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(find /d/WorkSpace/Agent/MultiSoloSpace/610/monitor -type f -not -path */node_modules/* -not -path */.git/*)",
+      "Bash(git ls-tree:*)",
+      "Bash(npm install:*)",
+      "Bash(npm run:*)"
+    ]
+  }
+}

@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Monitor SDK Demo</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f5f5f5; color: #333; }
+    .header { background: #1a1a2e; color: #fff; padding: 20px 40px; }
+    .header h1 { font-size: 24px; font-weight: 600; }
+    .header p { color: #8888aa; margin-top: 4px; font-size: 14px; }
+    .container { max-width: 1000px; margin: 20px auto; padding: 0 20px; }
+    .card { background: #fff; border-radius: 8px; padding: 20px; margin-bottom: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+    .card h2 { font-size: 16px; margin-bottom: 12px; color: #1a1a2e; }
+    .btn-group { display: flex; gap: 8px; flex-wrap: wrap; }
+    .btn {
+      padding: 8px 16px; border: none; border-radius: 6px; cursor: pointer;
+      font-size: 13px; font-weight: 500; transition: opacity 0.2s;
+    }
+    .btn:hover { opacity: 0.85; }
+    .btn-red { background: #e74c3c; color: #fff; }
+    .btn-orange { background: #e67e22; color: #fff; }
+    .btn-blue { background: #3498db; color: #fff; }
+    .btn-green { background: #2ecc71; color: #fff; }
+    .btn-purple { background: #9b59b6; color: #fff; }
+    .btn-gray { background: #95a5a6; color: #fff; }
+    #console {
+      background: #1a1a2e; color: #0f0; border-radius: 8px; padding: 16px;
+      font-family: 'Consolas', 'Monaco', monospace; font-size: 12px;
+      height: 300px; overflow-y: auto; white-space: pre-wrap; word-break: break-all;
+    }
+    .log-entry { margin-bottom: 4px; line-height: 1.5; }
+    .log-time { color: #666; }
+    .log-error { color: #e74c3c; }
+    .log-info { color: #3498db; }
+    .log-event { color: #2ecc71; }
+    .log-perf { color: #e67e22; }
+    .status-bar {
+      display: flex; gap: 16px; align-items: center; padding: 10px 0;
+      font-size: 13px; color: #666;
+    }
+    .status-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: 4px; }
+    .status-dot.active { background: #2ecc71; }
+    .status-dot.inactive { background: #e74c3c; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1>Monitor SDK - Interactive Demo</h1>
+    <p>Front-end Performance Monitoring SDK Test Page</p>
+  </div>
+
+  <div class="container">
+    <div class="card">
+      <div class="status-bar">
+        <span><span class="status-dot active" id="statusDot"></span> SDK Status: <strong id="sdkStatus">Initialized</strong></span>
+        <span>Session: <code id="sessionId">-</code></span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Error Capture</h2>
+      <div class="btn-group">
+        <button class="btn btn-red" onclick="triggerSyncError()">Sync Error</button>
+        <button class="btn btn-red" onclick="triggerPromiseRejection()">Promise Rejection</button>
+        <button class="btn btn-red" onclick="triggerTypeError()">Type Error</button>
+        <button class="btn btn-orange" onclick="triggerManualError()">Manual captureError</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Custom Events</h2>
+      <div class="btn-group">
+        <button class="btn btn-blue" onclick="trackButtonClick()">Track Click Event</button>
+        <button class="btn btn-blue" onclick="trackPurchase()">Track Purchase</button>
+        <button class="btn btn-blue" onclick="trackSearch()">Track Search</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Navigation</h2>
+      <div class="btn-group">
+        <button class="btn btn-green" onclick="simulateNavigation('/dashboard')">Go to /dashboard</button>
+        <button class="btn btn-green" onclick="simulateNavigation('/settings')">Go to /settings</button>
+        <button class="btn btn-green" onclick="simulateNavigation('/profile')">Go to /profile</button>
+        <button class="btn btn-green" onclick="history.back()">Back</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>User Management</h2>
+      <div class="btn-group">
+        <button class="btn btn-purple" onclick="setTestUser()">Set User</button>
+        <button class="btn btn-gray" onclick="clearUser()">Clear User</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>SDK Control</h2>
+      <div class="btn-group">
+        <button class="btn btn-gray" onclick="destroySDK()">Destroy SDK</button>
+        <button class="btn btn-green" onclick="reinitSDK()">Re-initialize SDK</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Console Output</h2>
+      <div id="console"></div>
+    </div>
+  </div>
+
+  <!-- Load the SDK -->
+  <script src="../sdk/dist/monitor.umd.js"></script>
+  <script>
+    // --- Console Logger ---
+    const consoleEl = document.getElementById('console');
+
+    function log(msg, type = 'info') {
+      const time = new Date().toLocaleTimeString();
+      const entry = document.createElement('div');
+      entry.className = 'log-entry';
+      entry.innerHTML = `<span class="log-time">[${time}]</span> <span class="log-${type}">${escapeHtml(msg)}</span>`;
+      consoleEl.appendChild(entry);
+      consoleEl.scrollTop = consoleEl.scrollHeight;
+    }
+
+    function escapeHtml(str) {
+      const div = document.createElement('div');
+      div.textContent = str;
+      return div.innerHTML;
+    }
+
+    // --- Intercept SDK's console.log for debug output ---
+    const originalLog = console.log;
+    console.log = function (...args) {
+      const msg = args.map(a => typeof a === 'object' ? JSON.stringify(a) : String(a)).join(' ');
+      if (msg.startsWith('[Monitor')) {
+        log(msg, 'info');
+      }
+      originalLog.apply(console, args);
+    };
+
+    const originalWarn = console.warn;
+    console.warn = function (...args) {
+      const msg = args.map(a => typeof a === 'object' ? JSON.stringify(a) : String(a)).join(' ');
+      if (msg.startsWith('[Monitor')) {
+        log(msg, 'error');
+      }
+      originalWarn.apply(console, args);
+    };
+
+    // --- Initialize SDK ---
+    function initSDK() {
+      Monitor.init({
+        dsn: 'http://localhost:3000/api/v1/report',
+        appId: 'demo-app',
+        release: '0.1.0',
+        environment: 'development',
+        debug: true,
+        maxBatchSize: 5,
+        flushInterval: 3000,
+      });
+
+      log('SDK initialized with debug mode', 'event');
+      document.getElementById('sdkStatus').textContent = 'Initialized';
+      document.getElementById('statusDot').className = 'status-dot active';
+    }
+
+    initSDK();
+
+    // --- Error Triggers ---
+    function triggerSyncError() {
+      log('Triggering synchronous error...', 'error');
+      // Use setTimeout to make it a global error, not caught by the button's click handler
+      setTimeout(() => {
+        undefinedFunction();
+      }, 0);
+    }
+
+    function triggerPromiseRejection() {
+      log('Triggering unhandled Promise rejection...', 'error');
+      Promise.reject(new Error('Unhandled async operation failed'));
+    }
+
+    function triggerTypeError() {
+      log('Triggering TypeError...', 'error');
+      setTimeout(() => {
+        const obj = null;
+        obj.someMethod();
+      }, 0);
+    }
+
+    function triggerManualError() {
+      try {
+        JSON.parse('{invalid json}');
+      } catch (e) {
+        Monitor.captureError(e, { source: 'manual-test', severity: 'warning' });
+        log('Manual error captured via captureError()', 'error');
+      }
+    }
+
+    // --- Custom Events ---
+    function trackButtonClick() {
+      Monitor.trackEvent('button_click', { button: 'test', page: window.location.pathname });
+      log('Tracked: button_click event', 'event');
+    }
+
+    function trackPurchase() {
+      Monitor.trackEvent('purchase', { productId: 'SKU-12345', amount: 99.99, currency: 'CNY' });
+      log('Tracked: purchase event', 'event');
+    }
+
+    function trackSearch() {
+      Monitor.trackEvent('search', { query: 'monitor sdk', results: 42 });
+      log('Tracked: search event', 'event');
+    }
+
+    // --- Navigation ---
+    function simulateNavigation(path) {
+      history.pushState({}, '', path);
+      log(`Navigated to ${path}`, 'event');
+    }
+
+    // --- User Management ---
+    function setTestUser() {
+      Monitor.setUser({ id: 'user-42', name: 'Test User', email: 'test@example.com' });
+      log('User set: { id: "user-42", name: "Test User" }', 'event');
+    }
+
+    function clearUser() {
+      Monitor.setUser(null);
+      log('User cleared', 'event');
+    }
+
+    // --- SDK Control ---
+    async function destroySDK() {
+      await Monitor.destroy();
+      log('SDK destroyed', 'error');
+      document.getElementById('sdkStatus').textContent = 'Destroyed';
+      document.getElementById('statusDot').className = 'status-dot inactive';
+    }
+
+    function reinitSDK() {
+      initSDK();
+    }
+
+    // --- Initial log ---
+    log('Demo page loaded. Click buttons above to test SDK features.', 'info');
+    log('Make sure the server is running: npm run dev:server', 'info');
+  </script>
+</body>
+</html>
