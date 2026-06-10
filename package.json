@@ -1,0 +1,42 @@
+{
+  "name": "perf-monitor-sdk",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Lightweight frontend performance monitoring SDK (Sentry-like)",
+  "main": "dist/perf-monitor.cjs.js",
+  "module": "dist/perf-monitor.esm.js",
+  "browser": "dist/perf-monitor.umd.js",
+  "types": "dist/types/index.d.ts",
+  "files": [
+    "dist",
+    "types"
+  ],
+  "scripts": {
+    "build": "rollup -c",
+    "dev": "rollup -c -w",
+    "typecheck": "tsc --noEmit",
+    "test": "jest",
+    "lint": "eslint src --ext .ts"
+  },
+  "keywords": [
+    "monitoring",
+    "performance",
+    "error-tracking",
+    "web-vitals",
+    "frontend"
+  ],
+  "author": "",
+  "license": "MIT",
+  "devDependencies": {
+    "@rollup/plugin-commonjs": "^25.0.0",
+    "@rollup/plugin-node-resolve": "^15.0.0",
+    "@rollup/plugin-typescript": "^11.0.0",
+    "rollup": "^3.29.0",
+    "@rollup/plugin-terser": "^0.4.0",
+    "tslib": "^2.6.0",
+    "typescript": "^5.2.0"
+  },
+  "dependencies": {
+    "source-map": "^0.7.4"
+  }
+}

@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PerfMonitor SDK Demo</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 800px; margin: 40px auto; padding: 20px; }
+    h1 { color: #333; }
+    button { padding: 8px 16px; margin: 4px; cursor: pointer; }
+    .section { margin: 20px 0; padding: 16px; border: 1px solid #ddd; border-radius: 4px; }
+    .section h2 { margin-top: 0; }
+    #log { background: #f5f5f5; padding: 12px; border-radius: 4px; max-height: 300px; overflow-y: auto; font-family: monospace; font-size: 13px; }
+    .log-entry { margin: 4px 0; padding: 4px 8px; border-left: 3px solid #4a90d9; }
+    .log-entry.error { border-left-color: #e74c3c; }
+    .log-entry.performance { border-left-color: #2ecc71; }
+    .log-entry.behavior { border-left-color: #f39c12; }
+  </style>
+</head>
+<body>
+  <h1>📊 PerfMonitor SDK Demo</h1>
+
+  <div class="section">
+    <h2>错误捕获测试</h2>
+    <button onclick="triggerSyncError()">触发同步错误</button>
+    <button onclick="triggerAsyncError()">触发 Promise 错误</button>
+    <button onclick="triggerResourceError()">触发资源加载错误</button>
+    <button onclick="triggerManualCapture()">手动捕获异常</button>
+  </div>
+
+  <div class="section">
+    <h2>手动埋点测试</h2>
+    <button onclick="trackButtonClick()">记录按钮点击</button>
+    <button onclick="trackPageView()">记录页面浏览</button>
+    <button onclick="trackPerformance()">记录性能数据</button>
+  </div>
+
+  <div class="section">
+    <h2>行为录制</h2>
+    <input type="text" placeholder="输入一些内容（会被记录）" />
+    <input type="password" placeholder="密码字段（值会被脱敏）" />
+    <select>
+      <option>选择选项 1</option>
+      <option>选择选项 2</option>
+    </select>
+  </div>
+
+  <div class="section">
+    <h2>事件日志</h2>
+    <div id="log"></div>
+  </div>
+
+  <!-- 引入 SDK (UMD 版本) -->
+  <script src="../dist/perf-monitor.umd.js"></script>
+  <script>
+    // 日志显示
+    const logEl = document.getElementById('log');
+    function addLog(type, message, data) {
+      const entry = document.createElement('div');
+      entry.className = `log-entry ${type}`;
+      entry.innerHTML = `<strong>[${type}]</strong> ${message}<br><small>${JSON.stringify(data || {}).slice(0, 200)}</small>`;
+      logEl.prepend(entry);
+    }
+
+    // 初始化 SDK
+    PerfMonitor.init({
+      dsn: 'https://monitor.example.com/api/report',
+      appId: 'demo-app',
+      appVersion: '1.0.0',
+      environment: 'development',
+      enableReplay: true,
+      enablePerformance: true,
+      enableBehavior: true,
+      sampleRate: 1.0,
+      batchSize: 5,
+      flushInterval: 10000,
+      // 拦截上报，改为日志输出
+      beforeSend: function(event) {
+        addLog(event.type, `${event.type} event captured`, {
+          eventId: event.eventId,
+          message: event.message || event.eventName || '',
+          url: event.url,
+        });
+        // 返回 null 阻止实际发送（demo 环境）
+        return null;
+      },
+    });
+
+    // 错误测试函数
+    function triggerSyncError() {
+      try {
+        undefined.property;
+      } catch (e) {
+        // 这个会被全局 error handler 捕获
+        throw e;
+      }
+    }
+
+    function triggerAsyncError() {
+      new Promise((resolve, reject) => {
+        reject(new Error('Async operation failed'));
+      });
+    }
+
+    function triggerResourceError() {
+      const img = new Image();
+      img.src = 'https://invalid-url.example.com/nonexistent.png';
+    }
+
+    function triggerManualCapture() {
+      try {
+        JSON.parse('invalid json');
+      } catch (e) {
+        PerfMonitor.captureException(e, { context: 'manual capture demo' });
+      }
+    }
+
+    // 埋点测试函数
+    function trackButtonClick() {
+      PerfMonitor.trackEvent('button_click', {
+        buttonId: 'demo-button',
+        category: 'interaction',
+      });
+    }
+
+    function trackPageView() {
+      PerfMonitor.trackEvent('page_view', {
+        page: 'demo',
+        referrer: document.referrer,
+      }, 150);
+    }
+
+    function trackPerformance() {
+      PerfMonitor.trackEvent('api_request', {
+        endpoint: '/api/users',
+        method: 'GET',
+        status: 200,
+      }, 230);
+    }
+
+    addLog('info', 'SDK initialized', { sessionId: PerfMonitor.getSessionId() });
+  </script>
+</body>
+</html>
